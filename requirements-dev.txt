@@ -1,0 +1,5 @@
+# Development and test tools (make test, make lint, make test-aws).
+pytest~=9.2
+ruff~=0.17.6
+boto3~=1.44
+python-hcl2~=8.2
