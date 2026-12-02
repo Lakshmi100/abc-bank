@@ -1,0 +1,55 @@
+# ABC-3 bootstrap first run, 2026-12-02T20:37:35Z
+# account: <ABC_BANK_ACCOUNT_ID>	arn:aws:sts::<ABC_BANK_ACCOUNT_ID>:assumed-role/AWSReservedSSO_Administrator_<hash>/<session>
+$ aws s3api head-bucket --bucket abc-bank-offers-platform
+
+aws: [ERROR]: An error occurred (404) when calling the HeadBucket operation: Not Found
+exit=254 (404 Not Found: name is free)
+$ mv backend.tf backend.tf.off && terraform init
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform plan
+  # data.aws_iam_policy_document.state will be read during apply
+  # (config refers to values not yet known)
+  # aws_s3_bucket.state will be created
+  # aws_s3_bucket_ownership_controls.state will be created
+  # aws_s3_bucket_policy.state will be created
+  # aws_s3_bucket_public_access_block.state will be created
+  # aws_s3_bucket_server_side_encryption_configuration.state will be created
+  # aws_s3_bucket_versioning.state will be created
+Plan: 6 to add, 0 to change, 0 to destroy.
+$ terraform apply
+aws_s3_bucket.state: Creation complete after 2s [id=abc-bank-offers-platform]
+aws_s3_bucket_ownership_controls.state: Creation complete after 0s [id=abc-bank-offers-platform]
+aws_s3_bucket_public_access_block.state: Creation complete after 0s [id=abc-bank-offers-platform]
+aws_s3_bucket_server_side_encryption_configuration.state: Creation complete after 0s [id=abc-bank-offers-platform]
+aws_s3_bucket_policy.state: Creation complete after 1s [id=abc-bank-offers-platform]
+aws_s3_bucket_versioning.state: Creation complete after 2s [id=abc-bank-offers-platform]
+Apply complete! Resources: 6 added, 0 changed, 0 destroyed.
+Outputs:
+state_bucket_arn = "arn:aws:s3:::abc-bank-offers-platform"
+state_bucket_name = "abc-bank-offers-platform"
+$ mv backend.tf.off backend.tf && terraform init -migrate-state -force-copy
+Initializing the backend...
+Successfully configured the backend "s3"! Terraform will automatically
+use this backend unless the backend configuration changes.
+If you ever set or change modules or backend configuration for Terraform,
+$ rm -f terraform.tfstate terraform.tfstate.backup
+(no local state files)
+$ terraform state list
+data.aws_caller_identity.current
+data.aws_iam_policy_document.state
+data.aws_partition.current
+aws_s3_bucket.state
+aws_s3_bucket_ownership_controls.state
+aws_s3_bucket_policy.state
+aws_s3_bucket_public_access_block.state
+aws_s3_bucket_server_side_encryption_configuration.state
+aws_s3_bucket_versioning.state
+$ terraform plan -detailed-exitcode
+No changes. Your infrastructure matches the configuration.
+
+$ aws s3api list-objects-v2 --bucket abc-bank-offers-platform
+bootstrap/terraform.tfstate	15316
+plan -detailed-exitcode exit=0
