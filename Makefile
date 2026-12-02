@@ -13,11 +13,18 @@ TF_ROOTS := $(shell find infra -name versions.tf -not -path '*/.terraform/*' -ex
 
 .PHONY: test lint test-aws
 
+# Each root is initialised in a throwaway TF_DATA_DIR, so a root's own
+# .terraform/ (which may hold a saved S3 backend) is never read and the
+# target stays offline.
 test:
 	@set -e; for root in $(TF_ROOTS); do \
 		echo "terraform validate: $$root"; \
-		$(TERRAFORM) -chdir=$$root init -backend=false -input=false -lockfile=readonly >/dev/null; \
-		$(TERRAFORM) -chdir=$$root validate; \
+		data_dir=$$(mktemp -d); \
+		trap 'rm -rf "$$data_dir"' EXIT; \
+		TF_DATA_DIR=$$data_dir $(TERRAFORM) -chdir=$$root init -backend=false -input=false -lockfile=readonly >/dev/null; \
+		TF_DATA_DIR=$$data_dir $(TERRAFORM) -chdir=$$root validate; \
+		rm -rf "$$data_dir"; \
+		trap - EXIT; \
 	done
 	$(PYTHON) -m pytest
 

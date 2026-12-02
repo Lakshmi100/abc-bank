@@ -58,7 +58,7 @@ Run every command with `AWS_PROFILE=fnd-abc-bank-admin`.
    ```sh
    cd infra/bootstrap
    mv backend.tf backend.tf.off
-   terraform init
+   terraform init -lockfile=readonly
    terraform apply
    ```
 
