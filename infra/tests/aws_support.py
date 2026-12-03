@@ -68,17 +68,23 @@ class ProbeRoot:
     """A copy of the state_probe fixture in a temp directory, with its own state key.
 
     Terraform runs as the engineering profile (design 3.6), so these runs also
-    prove the engineering role's real access to state.
+    prove the engineering role's real access to state. Another story's tests can
+    pass their own fixture directory and state key prefix.
     """
 
-    def __init__(self, parent_directory: Path) -> None:
+    def __init__(
+        self,
+        parent_directory: Path,
+        fixture_directory: Path = STATE_PROBE_DIR,
+        key_prefix: str = PROBE_KEY_PREFIX,
+    ) -> None:
         """Copy the fixture into a new temp directory and choose a unique key."""
         self.run_id = new_run_id()
-        self.prefix = f"{PROBE_KEY_PREFIX}{self.run_id}/"
+        self.prefix = f"{key_prefix}{self.run_id}/"
         self.key = f"{self.prefix}terraform.tfstate"
         self.lock_key = f"{self.key}.tflock"
         self.directory = parent_directory / self.run_id
-        shutil.copytree(STATE_PROBE_DIR, self.directory)
+        shutil.copytree(fixture_directory, self.directory)
         self.environment = profile_environment(ENGINEERING_PROFILE)
         self.is_initialised = False
 
@@ -175,15 +181,24 @@ def remove_probe_root(probe: ProbeRoot, s3_admin: object) -> None:
 class ProbeRoots:
     """Creates probe roots for tests and removes them all when the session ends."""
 
-    def __init__(self, s3_admin: object) -> None:
+    def __init__(
+        self,
+        s3_admin: object,
+        fixture_directory: Path = STATE_PROBE_DIR,
+        key_prefix: str = PROBE_KEY_PREFIX,
+    ) -> None:
         """Start with no probe roots and a fresh temp parent directory."""
         self.s3_admin = s3_admin
+        self.fixture_directory = fixture_directory
+        self.key_prefix = key_prefix
         self.parent_directory = Path(tempfile.mkdtemp(prefix="abc-3-state-probe-"))
         self.created: list[ProbeRoot] = []
 
     def create(self) -> ProbeRoot:
         """Return a new, not yet initialised probe root."""
-        probe = ProbeRoot(self.parent_directory)
+        probe = ProbeRoot(
+            self.parent_directory, self.fixture_directory, self.key_prefix
+        )
         self.created.append(probe)
         return probe
 
@@ -240,12 +255,15 @@ def create_probe_role(
     role_path: str,
     account_id: str,
     boundary_arn: str | None,
+    access_policy: dict | None = None,
+    access_policy_name: str = PROBE_ROLE_POLICY_NAME,
 ) -> str:
     """Create a probe role that is granted state access by its own policy; return its
     ARN.
 
     It trusts only the account root, so nobody actually assumes it; it exists
-    only to be simulated against the bucket policy.
+    only to be simulated against the bucket policy. Pass access_policy to grant
+    something other than state access.
     """
     trust_policy = {
         "Version": "2012-10-17",
@@ -257,16 +275,17 @@ def create_probe_role(
             }
         ],
     }
-    access_policy = {
-        "Version": "2012-10-17",
-        "Statement": [
-            {
-                "Effect": "Allow",
-                "Action": ["s3:GetObject", "s3:PutObject"],
-                "Resource": f"arn:aws:s3:::{STATE_BUCKET}/*",
-            }
-        ],
-    }
+    if access_policy is None:
+        access_policy = {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Action": ["s3:GetObject", "s3:PutObject"],
+                    "Resource": f"arn:aws:s3:::{STATE_BUCKET}/*",
+                }
+            ],
+        }
     tags = []
     for tag_key, tag_value in COST_TAGS.items():
         tags.append({"Key": tag_key, "Value": tag_value})
@@ -287,7 +306,7 @@ def create_probe_role(
         )
     iam_client.put_role_policy(
         RoleName=role_name,
-        PolicyName=PROBE_ROLE_POLICY_NAME,
+        PolicyName=access_policy_name,
         PolicyDocument=json.dumps(access_policy),
     )
     return response["Role"]["Arn"]
