@@ -183,3 +183,52 @@ The bucket is long-lived and has nothing billed by the hour. State is under
 1 MB including old versions (under $0.01 a month), and a few thousand
 PUT/GET/LIST requests a month cost under $0.05. SSE-S3 is free.
 **Expected monthly cost: under $0.10.**
+
+## 8. Foundation: the core-banking KMS key
+
+The `infra/foundation/` root is long-lived. It holds the customer-managed KMS
+key `alias/abc-bank-kms-key`, which encrypts core-banking data: the RDS
+database, its secrets and exported logs, and DMS.
+
+### Applying foundation
+
+Check the account first (section 1), then run as admin:
+
+```sh
+export AWS_PROFILE=fnd-abc-bank-admin
+cd infra/foundation
+terraform init -lockfile=readonly
+terraform plan -out=foundation.tfplan
+terraform apply foundation.tfplan
+terraform plan -detailed-exitcode
+```
+
+The last command must exit 0 (no changes). Run it as admin too: the engineering
+role can't read the key's policy, tags or rotation.
+
+After the first apply, the engineering role can take about 5 minutes to get
+access to the key, because its permissions depend on the new alias.
+
+`terraform destroy` in foundation fails on purpose: the key and its alias have
+`prevent_destroy = true`. Don't rename the alias: the engineering role's
+permissions only work with this name.
+
+### Looking up the key from another root
+
+Find the key by its alias, never by a hard-coded ID or ARN:
+
+```hcl
+data "aws_kms_key" "core_banking" {
+  key_id = "alias/abc-bank-kms-key"
+}
+# use data.aws_kms_key.core_banking.arn
+```
+
+Do not use `data "aws_kms_alias"`: it needs `kms:ListAliases`, which the
+engineering role does not have.
+
+### Cost
+
+Nothing is billed by the hour. **Expected monthly cost: about $1 plus
+requests** (the first 20,000 a month are free). AWS adds $1 a month after each
+of the first two yearly rotations, so about $3 from year three.
