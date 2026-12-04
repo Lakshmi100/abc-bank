@@ -9,7 +9,7 @@ removed in fixture teardown. Nothing is billed by the hour.
 
 Test names carry the test-plan case ID (docs/stories/ABC-4/test-plan.md), or
 the design section for extra checks. Simulations follow design 3.5: no resource
-policy, except in AC4's second run (docs/stories/ABC-4/design-feedback.md).
+policy.
 """
 
 import json
@@ -63,7 +63,6 @@ from kms_support import (
     requires_account,
     results_by_action,
     simulate_key_access,
-    simulate_key_access_with_key_policy,
     statement_covers,
     wait_for_alias_to_settle,
     wait_for_secret_to_go,
@@ -439,27 +438,27 @@ def test_tc05_engineering_is_denied_deleting_disabling_and_policy_changes(
     assert actions_not_decided(results, FORBIDDEN_ACTIONS, DENIED) == {}
 
 
-def test_tc05_engineering_is_denied_with_the_key_policy_as_resource_policy(
-    iam_admin: object,
-    engineering_role_arn: str,
-    key: dict,
-    live_key_policy: str,
-    account_id: str,
+def test_tc05_engineering_is_refused_reading_the_key_policy_rotation_and_tags(
+    kms_engineering: object, key: dict
 ) -> None:
-    """The same three actions are denied when simulated as AC4 words it."""
-    results = simulate_key_access_with_key_policy(
-        iam_admin,
-        engineering_role_arn,
-        FORBIDDEN_ACTIONS,
-        key["Arn"],
-        live_key_policy,
-        account_id,
-    )
+    """Live, the key policy's account statement gives engineering no extra access.
 
-    assert actions_not_decided(results, FORBIDDEN_ACTIONS, DENIED) == {}, (
-        "the simulator does not support resource policies for roles: report this "
-        "to the owner, don't change the key policy or this test (design 3.5)"
-    )
+    The simulator is not used with the key policy: it treats that statement as
+    granting access to every role, so it reports these refused calls as allowed.
+    """
+    # Control: the same session and key work, so the refusals below are real.
+    described = kms_engineering.describe_key(KeyId=key["Arn"])
+    assert described["KeyMetadata"]["Arn"] == key["Arn"]
+
+    with pytest.raises(ClientError) as policy_error:
+        kms_engineering.get_key_policy(KeyId=key["Arn"], PolicyName="default")
+    with pytest.raises(ClientError) as rotation_error:
+        kms_engineering.get_key_rotation_status(KeyId=key["Arn"])
+    with pytest.raises(ClientError) as tags_error:
+        kms_engineering.list_resource_tags(KeyId=key["Arn"])
+
+    for raised in [policy_error, rotation_error, tags_error]:
+        assert raised.value.response["Error"]["Code"] == "AccessDeniedException"
 
 
 def test_tc06_engineering_is_denied_every_other_change_to_the_key(

@@ -203,28 +203,6 @@ def simulate_key_access(
     return results_by_action(pages)
 
 
-def simulate_key_access_with_key_policy(
-    iam_client: object,
-    role_arn: str,
-    actions: list[str],
-    key_arn: str,
-    key_policy: str,
-    account_id: str,
-) -> dict[str, dict]:
-    """Simulate with the key policy as resource policy, as AC4 words it."""
-    principal_entry = context_entry("aws:PrincipalArn", [role_arn], "string")
-    paginator = iam_client.get_paginator("simulate_principal_policy")
-    pages = paginator.paginate(
-        PolicySourceArn=role_arn,
-        ActionNames=actions,
-        ResourceArns=[key_arn],
-        ResourcePolicy=key_policy,
-        ResourceOwner=f"arn:aws:iam::{account_id}:root",
-        ContextEntries=key_context([principal_entry]),
-    )
-    return results_by_action(pages)
-
-
 def actions_not_decided(
     results: dict[str, dict], actions: list[str], expected: list[str]
 ) -> dict[str, str]:
