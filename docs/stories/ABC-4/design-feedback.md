@@ -34,3 +34,25 @@ Conflict-check outcomes, also approved:
 Fact checked by the orchestrator (test-plan question 7): FND-3 grants the
 engineering role `logs:*` and `secretsmanager:*`, so it may create the test
 secret and log groups under any name.
+
+## Round 2 (after the real-AWS run): AC4's simulator check
+
+`make test-aws` gave 78 passed and 1 failed. The failure is AC4's second run,
+which passes the key policy to the policy simulator as a resource policy:
+
+- The simulator rejects the live key policy, because its statements say
+  `Resource: "*"`, as key policies normally do.
+- With the key's ARN in place of `"*"`, it reports the engineering role as
+  allowed to delete, disable and change the key. That is wrong: it treats AWS's
+  standard account statement as granting access to every role.
+- Proof: it also reports `kms:GetKeyPolicy`, `kms:GetKeyRotationStatus` and
+  `kms:ListResourceTags` as allowed. AWS refuses all three live, "because no
+  identity-based policy allows" them.
+
+Human decision, asked whether to replace the check with live read-only checks:
+
+> Yes, replace it
+
+So the test that simulates with the key policy is replaced by live read-only
+calls as the engineering role, which must be refused. The other AC4 checks stay.
+The PR lists this as a deviation from AC4's wording.
