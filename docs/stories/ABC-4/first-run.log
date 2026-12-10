@@ -1,0 +1,15 @@
+# ABC-4 foundation first apply, 2026-12-04T00:38:19Z
+  # aws_kms_alias.core_banking will be created
+  # aws_kms_key.core_banking will be created
+Plan: 2 to add, 0 to change, 0 to destroy.
+$ terraform apply <saved plan>
+aws_kms_key.core_banking: Creation complete after 13s [id=<key-id>]
+aws_kms_alias.core_banking: Creation complete after 0s [id=alias/abc-bank-kms-key]
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+kms_key_alias = "alias/abc-bank-kms-key"
+apply exit=0
+$ terraform plan -detailed-exitcode
+No changes. Your infrastructure matches the configuration.
+plan exit=0
+$ aws kms list-grants (count, at delivery)
+0

@@ -15,7 +15,9 @@ from infra_support import (
     BOOTSTRAP_STATE_KEY,
     COST_TAGS,
     FORBIDDEN_BACKEND_ARGUMENTS,
+    FOUNDATION_DIR,
     INFRA_DIR,
+    KEY_LOOKUP_DIR,
     MAKEFILE_PATH,
     README_PATH,
     REGION,
@@ -443,8 +445,8 @@ def test_tc38_no_other_root_declares_the_state_bucket() -> None:
 
 @pytest.mark.parametrize(
     "relative_path",
-    ["infra/bootstrap", "infra/tests/fixtures"],
-    ids=["bootstrap", "fixtures"],
+    ["infra/bootstrap", "infra/foundation", "infra/tests/fixtures"],
+    ids=["bootstrap", "foundation", "fixtures"],
 )
 def test_tc41_terraform_fmt_check_passes(relative_path: str) -> None:
     """`terraform fmt -check -recursive` reports no formatting changes."""
@@ -460,8 +462,8 @@ def test_tc41_terraform_fmt_check_passes(relative_path: str) -> None:
 # list, passing it in as the named parameter; ids name each run in the output.
 @pytest.mark.parametrize(
     "root",
-    [BOOTSTRAP_DIR, STATE_PROBE_DIR],
-    ids=["bootstrap", "state_probe"],
+    [BOOTSTRAP_DIR, FOUNDATION_DIR, STATE_PROBE_DIR, KEY_LOOKUP_DIR],
+    ids=["bootstrap", "foundation", "state_probe", "key_lookup"],
 )
 def test_tc42_terraform_init_without_backend_and_validate_pass(
     root: Path, tmp_path: Path
