@@ -19,6 +19,7 @@ INFRA_TESTS_DIR = INFRA_DIR / "tests"
 STATE_PROBE_DIR = INFRA_TESTS_DIR / "fixtures" / "state_probe"
 FOUNDATION_DIR = INFRA_DIR / "foundation"
 KEY_LOOKUP_DIR = INFRA_TESTS_DIR / "fixtures" / "key_lookup"
+NETWORK_LOOKUP_DIR = INFRA_TESTS_DIR / "fixtures" / "network_lookup"
 README_PATH = INFRA_DIR / "README.md"
 MAKEFILE_PATH = REPO_ROOT / "Makefile"
 
