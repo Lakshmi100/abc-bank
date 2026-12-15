@@ -190,14 +190,15 @@ resource "aws_vpc_endpoint" "s3" {
 
 # The default VPC is deleted once with infra/scripts/delete_default_vpc.py.
 # Every later plan warns if one comes back.
-check "no_default_vpc" {
-  data "aws_vpcs" "default" {
-    filter {
-      name   = "is-default"
-      values = ["true"]
-    }
+# The lookup is top level: a data source nested in a check is deferred to apply, so no-change plans would exit 2.
+data "aws_vpcs" "default" {
+  filter {
+    name   = "is-default"
+    values = ["true"]
   }
+}
 
+check "no_default_vpc" {
   assert {
     condition     = length(data.aws_vpcs.default.ids) == 0
     error_message = "The account has a default VPC in ${local.region} again. Run infra/scripts/delete_default_vpc.py (infra/README.md, section 9)."
