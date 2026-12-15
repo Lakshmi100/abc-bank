@@ -788,22 +788,34 @@ def test_design_3_1_s3_endpoint_is_a_gateway_on_the_private_route_table() -> Non
 
 
 def test_design_3_1_check_block_warns_if_a_default_vpc_comes_back() -> None:
-    """check "no_default_vpc" reads VPCs with is-default = true and asserts none."""
+    """A top-level data "aws_vpcs" "default" feeds check "no_default_vpc".
+
+    The lookup (is-default = true) is a top-level data source, and the check
+    block holds only one assert on its IDs. A data source nested inside a check
+    block is always deferred to apply, so every plan with no changes would show
+    a pending read and `terraform plan -detailed-exitcode` would exit 2.
+    """
     require_network_root()
-    checks = root_named_blocks(load_root(FOUNDATION_DIR), "check")
+    foundation = load_root(FOUNDATION_DIR)
+    data_bodies = {}
+    for block in foundation.get("data", []):
+        for data_type, named_bodies in block.items():
+            for data_name, body in named_bodies.items():
+                data_bodies[f"{data_type}.{data_name}"] = body
+    checks = root_named_blocks(foundation, "check")
+    assert "aws_vpcs.default" in data_bodies, sorted(data_bodies)
     assert "no_default_vpc" in checks, sorted(checks)
     check_body = checks["no_default_vpc"]
 
-    filters = []
-    for data_block in check_body.get("data", []):
-        for named_bodies in data_block.get("aws_vpcs", {}).values():
-            filters.extend(named_bodies.get("filter", []))
+    filters = data_bodies["aws_vpcs.default"].get("filter", [])
     conditions = []
     for assert_block in check_body.get("assert", []):
         conditions.append(str(assert_block.get("condition")))
 
     assert {"name": "is-default", "values": ["true"]} in filters
+    assert check_body.get("data", []) == []
     assert len(conditions) == 1
+    assert "data.aws_vpcs.default.ids" in conditions[0]
     assert "length(" in conditions[0]
     assert "== 0" in conditions[0]
 

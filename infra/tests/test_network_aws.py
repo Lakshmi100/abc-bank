@@ -1100,8 +1100,12 @@ def test_tc39_plan_with_a_subnet_tag_matching_nothing_fails_naming_the_lookup(
         arguments, network_lookup.directory, profile_environment(ADMIN_PROFILE)
     )
 
+    # Terraform names the lookup as `data "aws_subnets" "private"` in a
+    # postcondition failure, with ANSI colour codes in stderr.
+    plain_stderr = re.sub(r"\x1b\[[0-9;]*m", "", result.stderr)
+
     assert result.returncode != 0, describe_result(result)
-    assert "data.aws_subnets.private" in result.stderr
+    assert 'data "aws_subnets" "private"' in plain_stderr, describe_result(result)
 
 
 def test_tc40_the_lookup_can_only_find_this_network(
