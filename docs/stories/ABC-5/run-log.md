@@ -14,3 +14,10 @@
 2026-12-10T21:09:14Z | human-gate | approved | round 1 approved with the 4 recommendations (adds aws-ssm-us-east-1); saved to design-feedback.md; architect updates design 3.2
 2026-12-10T21:10:41Z | design | updated | architect: aws-ssm-us-east-1 added to 3.2 with citations; Q1-Q2 resolved, Q3-Q7 accepted
 2026-12-10T21:10:41Z | tests | start | tester(automate) launched
+2026-12-10T21:45:41Z | tests | end | tester(automate): fe37337; 80 offline (62 fail as expected, 18 pass as guards), 48 aws, 4 manual; ABC-3 TC43 and ABC-4 TC40 fail only via the nested make test; safety scan clean (only the probe's own security group is changed)
+2026-12-10T21:45:41Z | implementation | start | implementer launched (offline only; no AWS until the owner approves)
+2026-12-10T22:04:28Z | implementation | end | b786f88; make test 136 passed/136 skipped, lint clean; tests and protected files untouched; style exception in script (paginate kwargs)
+2026-12-11T02:53:04Z | aws-run | end | foundation apply 10 added; default VPC deleted (IGW, 6 subnets, VPC); key unchanged; re-plan 0/0/0 but -detailed-exitcode=2 (check-block data read)
+2026-12-11T02:53:04Z | aws-tests | start | make test-aws in background
+2026-12-11T03:43:12Z | aws-tests | end | 121 passed, 5 failed, 1 skipped (49m). Failures: TC37 (ABC-4), TC44, TC48, TC51 = check-block plan exit 2; TC39 = test expects 'data.aws_subnets.private' but Terraform prints 'data "aws_subnets" "private"' for postcondition errors. Cleanup verified: no probe ENIs/SG/Lambda/bucket, only bootstrap+foundation state, key Enabled. Escalated to owner.
+2026-12-15T19:27:16Z | human-gate | approved | round 2: move VPC lookup out of check block; TC39 text match (design-feedback.md)

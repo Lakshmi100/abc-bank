@@ -52,7 +52,8 @@ holds only `Name` (and `tier` on subnets), never a cost-tag key (D3).
 | `aws_default_network_acl.default` | Adopts the default NACL with AWS's own default rules restated (rule 100, allow all, `0.0.0.0/0`, ingress and egress), `subnet_ids` = the private subnets; `tags = { Name = "${var.vpc_name}-default" }`. Adopted only so it is tagged (D5) |
 | `aws_vpc_endpoint.s3` | `service_name = "com.amazonaws.${local.region}.s3"`; `vpc_endpoint_type = "Gateway"`; `route_table_ids = [aws_route_table.private.id]`; `policy` (3.2); `tags = { Name = "${var.vpc_name}-s3" }` |
 | `data.aws_organizations_organization.current` | Gives the organization ID for 3.2 (D4). Read as Administrator |
-| `check "no_default_vpc"` | `data "aws_vpcs"` with filter `is-default = true`; asserts `length(ids) == 0`. Every later plan warns if a default VPC reappears (evidence for AC3d) |
+| `data.aws_vpcs.default` | Top-level data source (not nested in the check block), filter `is-default = true`. A data source nested in a `check` block is deferred to apply, so `terraform plan -detailed-exitcode` would exit 2 even with no changes (`design-feedback.md`, round 2 item 1) |
+| `check "no_default_vpc"` | Contains only the `assert`: `length(data.aws_vpcs.default.ids) == 0`, error message unchanged. Every later plan warns if a default VPC reappears (evidence for AC3d) |
 
 No internet gateway, NAT gateway, egress-only gateway, public subnet, Elastic IP,
 `prevent_destroy` on network resources, or `moved`/`removed`/`import` block.

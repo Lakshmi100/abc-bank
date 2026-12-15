@@ -41,3 +41,26 @@ to the technical-details page above. Cite the current URL.
 Note for the probe: the AL2023 repository URLs use the dual-stack host
 `s3.dualstack.<region>.amazonaws.com`. The VPC is IPv4 only, so TC18 should read
 through that host name, to show that the gateway endpoint carries it.
+
+## Round 2 (after the first AWS run), 2026-12-15
+
+Owner's decision: "Yes, apply both".
+
+1. **Move the default-VPC lookup out of the check block.** A data source
+   nested in a `check` block is always deferred to apply, so every later
+   `terraform plan -detailed-exitcode` in `infra/foundation/` exits 2 with
+   "0 to add, 0 to change, 0 to destroy". That failed ABC-5 TC44, TC48 and
+   TC51, and ABC-4 TC37. Design 3.1 changes to a top-level
+   `data "aws_vpcs" "default"` (filter `is-default = true`) with
+   `check "no_default_vpc"` asserting `length(data.aws_vpcs.default.ids) == 0`.
+   The plan still warns if a default VPC comes back (AC3d evidence), and
+   plans with no changes exit 0. The offline test
+   `test_design_3_1_check_block_warns_if_a_default_vpc_comes_back` changes to
+   match; the plan tests stay as they are.
+2. **TC39 matches the text Terraform prints.** For a postcondition failure
+   Terraform names the lookup as `data "aws_subnets" "private"`, not
+   `data.aws_subnets.private`. The fixture already fails the plan correctly
+   with the design's message; only the test's text match changes.
+3. **Key ID in first-run.log.** TC46 reads `kms_key_id_before` from
+   first-run.log, so the bare key ID (no account number) is committed there.
+   The account ID stays redacted.
