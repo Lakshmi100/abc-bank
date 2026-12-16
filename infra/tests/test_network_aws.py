@@ -20,6 +20,7 @@ Test names carry the test-plan case ID (docs/stories/ABC-5/test-plan.md), or
 the design section for extra checks in docs/stories/ABC-5/design.md.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -1173,9 +1174,13 @@ def test_tc44_foundation_plan_shows_no_changes_after_apply(
 def test_tc46_key_is_the_same_enabled_key_older_than_the_endpoint(
     kms_admin: object, s3_endpoint: dict
 ) -> None:
-    """The alias's key is enabled, customer-managed, and the one recorded before."""
+    """The alias's key is enabled, customer-managed, and the one recorded before.
+
+    The run log holds the SHA-256 of the KeyId, not the ID itself, so the key ID
+    is not published in the repo.
+    """
     # Arrange
-    recorded_key_id = recorded_value("kms_key_id_before")
+    recorded_key_id_sha256 = recorded_value("kms_key_id_sha256_before")
     recorded_created = datetime.fromisoformat(recorded_value("kms_key_created_before"))
 
     # Act
@@ -1185,7 +1190,7 @@ def test_tc46_key_is_the_same_enabled_key_older_than_the_endpoint(
     assert key["KeyState"] == "Enabled"
     assert key["KeyManager"] == "CUSTOMER"
     assert "DeletionDate" not in key
-    assert recorded_key_id in [key["KeyId"], key["Arn"]]
+    assert hashlib.sha256(key["KeyId"].encode()).hexdigest() == recorded_key_id_sha256
     difference = key["CreationDate"] - recorded_created
     assert abs(difference.total_seconds()) < 1, (key["CreationDate"], recorded_created)
     assert key["CreationDate"] < s3_endpoint["CreationTimestamp"]

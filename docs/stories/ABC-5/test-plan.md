@@ -97,7 +97,7 @@ never hard-code an ID.
 | TC43 | AC8, R5 | regression | offline | Scan every root under `infra/`. | Exactly one root declares the VPC, subnets, route tables and endpoint as resources. It is a long-lived root, not a session root or a test fixture. Fixtures and session roots only read them with data sources. |
 | TC44 | AC8, R5, AGENTS.md (long-lived roots) | regression | real AWS | As admin, `terraform plan -detailed-exitcode` in the network's root after apply. | Exit 0: no changes. This also shows the default security group's empty rules and the endpoint policy are held by Terraform as applied. |
 | TC45 | AC8a, R5 | positive | manual | Reviewer reads the PR. | It states the network's monthly cost as $0, because no resource here is billed. |
-| TC46 | AC8b, ABC-4 | regression | real AWS | As admin, `describe-key` on `alias/abc-bank-kms-key`; read the S3 endpoint's `CreationTimestamp`. | `KeyState` `Enabled`, `KeyManager` `CUSTOMER`, no `DeletionDate`. The ARN equals the one recorded before this story's apply (Q3), and the key's `CreationDate` is earlier than the endpoint's `CreationTimestamp`, so the key was not replaced. |
+| TC46 | AC8b, ABC-4 | regression | real AWS | As admin, `describe-key` on `alias/abc-bank-kms-key`; read the S3 endpoint's `CreationTimestamp`. | `KeyState` `Enabled`, `KeyManager` `CUSTOMER`, no `DeletionDate`. The SHA-256 of the `KeyId` equals the one recorded before this story's apply (Q3; the ID itself is not published), and the key's `CreationDate` is earlier than the endpoint's `CreationTimestamp`, so the key was not replaced. |
 | TC47 | AC8b, ABC-4 | regression | real AWS | As admin, `list-aliases`. | Exactly one `alias/abc-bank-kms-key`, and its `TargetKeyId` is the key from TC46. |
 | TC48 | AC8b, ABC-4 | regression | real AWS | As admin, `terraform plan -detailed-exitcode` in `infra/foundation/`. | Exit 0: no changes. |
 | TC49 | AC8b, ABC-4 | regression | real AWS | As admin, `terraform state list` in `infra/foundation/` (read-only). | The key and alias are still at the same resource addresses as on `main`; no `moved`, `removed` or `import` block in the branch touches them. |
@@ -147,8 +147,8 @@ Each question gives the assumption the plan uses until it is answered.
    billed by the hour; cost is cents). Assumed: yes. If not, they become manual
    and AC3 rests on TC11 to TC15.
 3. **"Same key ARN" in AC8b: compared with what?** A test that runs after apply
-   has no "before". Assumed: the build step records the key ARN in `run-log.md`
-   before the apply, TC46 compares with it, and also checks the key is older than
+   has no "before". Assumed: the build step records the SHA-256 of the key's `KeyId`
+   (not the ARN or ID) in `first-run.log` before the apply, TC46 compares with it, and also checks the key is older than
    the endpoint.
 4. **Does AC2's "returns none" include NAT gateways in the `deleted` state?**
    AWS lists deleted ones for about an hour. Assumed: none in any state, since
