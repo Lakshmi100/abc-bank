@@ -64,3 +64,13 @@ Owner's decision: "Yes, apply both".
 3. **Key ID in first-run.log.** TC46 reads `kms_key_id_before` from
    first-run.log, so the bare key ID (no account number) is committed there.
    The account ID stays redacted.
+
+## Round 3 (PR open question), 2026-12-16
+
+Owner's decision: "yes, switch TC46 and the log to hash". This replaces
+round 2 item 3. The KMS key ID is not committed. Before the apply,
+first-run.log records `kms_key_id_sha256_before: <hex SHA-256 of the KeyId>`
+in place of `kms_key_id_before`. TC46 hashes the live key's `KeyId` and
+compares the two, so the check stays exact without publishing the ID. The
+creation date stays in plain text. Resource IDs (VPC, subnets, endpoint) stay
+in the log.

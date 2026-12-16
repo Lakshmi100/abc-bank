@@ -21,3 +21,9 @@
 2026-12-11T02:53:04Z | aws-tests | start | make test-aws in background
 2026-12-11T03:43:12Z | aws-tests | end | 121 passed, 5 failed, 1 skipped (49m). Failures: TC37 (ABC-4), TC44, TC48, TC51 = check-block plan exit 2; TC39 = test expects 'data.aws_subnets.private' but Terraform prints 'data "aws_subnets" "private"' for postcondition errors. Cleanup verified: no probe ENIs/SG/Lambda/bucket, only bootstrap+foundation state, key Enabled. Escalated to owner.
 2026-12-15T19:27:16Z | human-gate | approved | round 2: move VPC lookup out of check block; TC39 text match (design-feedback.md)
+2026-12-15T22:06:13Z | aws-tests | end | round 2 re-run of TC37, TC39, TC44, TC48, TC51: 5 passed (12m); foundation plan exit 0; cleanup verified
+2026-12-15T22:06:13Z | review | start | reviewer
+2026-12-15T22:21:54Z | review | end | APPROVE, 0 must-fix, 7 nits; make test 136 passed/136 skipped; lint clean; review loops 0
+2026-12-15T22:22:21Z | deliver | end | PR #9 opened. Summary: story-review 2 rounds (81 NEEDS_INFO -> 100 READY); approval rounds 2 (design; post-AWS fix); review loops 0; escalations 1 (check-block plan exit 2 + TC39 text, owner approved fixes); AWS runs: test-aws 121/5/1, re-run 5/5
+2026-12-16T19:46:16Z | human-gate | approved | round 3: TC46 and first-run.log use the SHA-256 of the key ID
+2026-12-16T19:54:19Z | aws-tests | end | round 3: TC46, TC47 passed with the hashed key ID; branch rewritten so the key ID is not in history

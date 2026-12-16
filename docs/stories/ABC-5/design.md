@@ -175,16 +175,17 @@ engineering (D1).
    existing ABC-4 key and alias tests still pass. Changing `default_tags` would
    update the key's tags, so `providers.tf` is not touched. The lock file is not
    regenerated, because the same provider covers the new resources.
-2. **Before apply** (evidence in `first-run.log`): as admin, record the key's
+2. **Before apply** (evidence in `first-run.log`): as admin, read the key's
    `KeyId`, `KeyState` and `CreationDate` from `describe-key --key-id
-   alias/abc-bank-kms-key` in this form: `kms_key_id_before: <id>`,
+   alias/abc-bank-kms-key` and record them in this form, so the key ID is not
+   published: `kms_key_id_sha256_before: <hex SHA-256 of the KeyId>`,
    `kms_key_created_before: <ISO time>`. Save the plan and check it with
    `terraform show -json`. Every `aws_kms_*` change must be `["no-op"]`, and
    every other change must be `["create"]` on a type from 3.1. If not, stop.
-3. **After apply** (`aws` tests): the alias resolves to the same `KeyId` and
-   `CreationDate` as recorded, `KeyState` is `Enabled`, there is no
-   `DeletionDate`, and `terraform plan -detailed-exitcode` in foundation, as
-   admin, exits 0.
+3. **After apply** (`aws` tests): the alias resolves to a key whose `KeyId`
+   SHA-256 equals the recorded hash and whose `CreationDate` equals the recorded
+   time, `KeyState` is `Enabled`, there is no `DeletionDate`, and `terraform
+   plan -detailed-exitcode` in foundation, as admin, exits 0.
 
 ### 3.6 Existing tests the new resources affect
 
@@ -237,7 +238,7 @@ boundary for later stories. No CDC effect; DMS fits in the same subnets.
 | One of the three bucket names in 3.2 is wrong or the list is incomplete | All three confirmed against AWS documentation at the design gate (Q1, Q2, `design-feedback.md`); a wrong name only blocks dnf or agent updates (first seen in ABC-6), never widens access |
 | Adopted defaults or the endpoint policy cause a permanent plan diff, failing AC8b | Post-apply `plan -detailed-exitcode` test; fix the code before merge |
 | `aws_organizations_organization` fails in a member account | Seen at the first plan. Fallback: an `organization_id` variable validated as `^o-[a-z0-9]{10,32}$`, filled by the admin (design change through feedback) |
-| A careless edit changes or replaces the key | 3.5: offline tests, the pre-apply plan gate, live ARN and date checks |
+| A careless edit changes or replaces the key | 3.5: offline tests, the pre-apply plan gate, live key ID hash and date checks |
 | Engineering later adds default security group rules or edits the endpoint policy (FND-3 allows both) | Not prevented; the admin plan shows the drift. The story requires the state at delivery |
 | The tool deletes a VPC still in use | Refuses on any blocker; dry run first; Administrator only; recoverable with `create-default-vpc` |
 | dnf reaches the repository through an S3 dual-stack hostname | The gateway route covers S3's IPv4 ranges; first live proof in ABC-6 |
@@ -250,7 +251,7 @@ boundary for later stories. No CDC effect; DMS fits in the same subnets.
 | Q2 | Does the SSM page list any other bucket that the agent itself (not a feature) needs on Linux? | **Resolved** (`design-feedback.md`, round 1 item 1): yes, `aws-ssm-us-east-1` (`s3:GetObject` only), used by `AWS-UpdateSSMAgent`; added to 3.2 |
 | Q3 | Which AWS-created defaults count as "created by the story" for AC5? | **Accepted:** the main route table, default security group and default NACL: adopted and tagged (8 resources in all) |
 | Q4 | Must the VPC CIDR avoid the Offers Platform's ranges? | **Accepted:** no peering is planned, and DMS reaches its targets through AWS endpoints. `10.20.0.0/16` |
-| Q5 | AC8b's "same key ARN": compared with what? | **Accepted:** the `KeyId` and `CreationDate` recorded before apply in `first-run.log` (3.5) |
+| Q5 | AC8b's "same key ARN": compared with what? | **Accepted:** the SHA-256 of the `KeyId` and the `CreationDate` recorded before apply in `first-run.log`; the key ID itself is not published (3.5; `design-feedback.md`, round 3) |
 | Q6 | May ABC-5 replace ABC-3's TC28 test? | **Accepted:** yes. AGENTS.md requires lookup by name or tag, which needs per-resource `Name` tags; the replacement keeps its purpose (no resource overrides a cost tag) |
 | Q7 | R3: "No technical control prevents one being attached later" doesn't match FND-3, where only Administrator can attach a gateway | **Accepted:** no design change. Owner may reword R3 |
 
