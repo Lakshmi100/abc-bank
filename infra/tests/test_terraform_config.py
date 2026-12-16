@@ -19,6 +19,7 @@ from infra_support import (
     INFRA_DIR,
     KEY_LOOKUP_DIR,
     MAKEFILE_PATH,
+    NETWORK_LOOKUP_DIR,
     README_PATH,
     REGION,
     REPO_ROOT,
@@ -388,15 +389,28 @@ def test_tc28_every_aws_provider_applies_cost_tags_as_default_tags() -> None:
     assert problems == []
 
 
-def test_tc28_no_resource_sets_its_own_tags() -> None:
-    """No resource sets its own tags, so none can override the cost tags."""
+def test_tc28_no_resource_tags_override_a_cost_tag() -> None:
+    """A resource's own tags are a literal map with no cost-tag key (ABC-5 design D3).
+
+    Resources may set their own Name and similar tags, but none may set, and so
+    override, one of the four cost tags from default_tags. A tags value that is
+    not a literal map (a variable or a merge()) could hide a cost-tag key.
+    """
     problems = []
 
     for root in roots_with_bootstrap():
         name = relative_to_infra(root)
         for resource_type, resource_name, body in root_resources(load_root(root)):
-            if "tags" in body:
-                problems.append(f"{name}: {resource_type}.{resource_name}")
+            if "tags" not in body:
+                continue
+            address = f"{name}: {resource_type}.{resource_name}"
+            tags = body["tags"]
+            if not isinstance(tags, dict):
+                problems.append(f"{address} tags is not a literal map: {tags!r}")
+                continue
+            for tag_key in tags:
+                if tag_key in COST_TAGS:
+                    problems.append(f"{address} sets cost tag {tag_key}")
 
     assert problems == []
 
@@ -462,8 +476,14 @@ def test_tc41_terraform_fmt_check_passes(relative_path: str) -> None:
 # list, passing it in as the named parameter; ids name each run in the output.
 @pytest.mark.parametrize(
     "root",
-    [BOOTSTRAP_DIR, FOUNDATION_DIR, STATE_PROBE_DIR, KEY_LOOKUP_DIR],
-    ids=["bootstrap", "foundation", "state_probe", "key_lookup"],
+    [
+        BOOTSTRAP_DIR,
+        FOUNDATION_DIR,
+        STATE_PROBE_DIR,
+        KEY_LOOKUP_DIR,
+        NETWORK_LOOKUP_DIR,
+    ],
+    ids=["bootstrap", "foundation", "state_probe", "key_lookup", "network_lookup"],
 )
 def test_tc42_terraform_init_without_backend_and_validate_pass(
     root: Path, tmp_path: Path

@@ -14,6 +14,7 @@ from infra_support import (
     FOUNDATION_DIR,
     INFRA_DIR,
     KEY_LOOKUP_DIR,
+    NETWORK_LOOKUP_DIR,
     REPO_ROOT,
     describe_result,
     find_terraform_roots,
@@ -199,7 +200,9 @@ def test_tc36_init_without_backend_and_validate_pass_in_every_root(
 # Framework note: @pytest.mark.parametrize runs the test once per value in the
 # list, passing it in as the named parameter; ids name each run in the output.
 @pytest.mark.parametrize(
-    "root", [FOUNDATION_DIR, KEY_LOOKUP_DIR], ids=["foundation", "key_lookup"]
+    "root",
+    [FOUNDATION_DIR, KEY_LOOKUP_DIR, NETWORK_LOOKUP_DIR],
+    ids=["foundation", "key_lookup", "network_lookup"],
 )
 def test_tc36_provider_lock_file_is_committed_for_all_platforms(root: Path) -> None:
     """The root commits a lock file covering the three platforms in infra/README.md."""

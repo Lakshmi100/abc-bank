@@ -20,3 +20,24 @@ variable "cost_tags" {
     cost-center  = "offers-platform-portfolio"
   }
 }
+
+variable "vpc_name" {
+  description = "Name tag of the private VPC, and the prefix of its other resources' Name tags. Other roots find the VPC by this Name tag."
+  type        = string
+  default     = "abc-bank"
+}
+
+variable "vpc_cidr" {
+  description = "IPv4 range of the private VPC. Ranges not used by private_subnet_cidrs are free for later subnets."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "private_subnet_cidrs" {
+  description = "Private subnets: Availability Zone ID (not name, so the choice is the same in every account) to IPv4 range inside vpc_cidr. A /24 leaves 251 usable addresses."
+  type        = map(string)
+  default = {
+    "use1-az1" = "10.20.0.0/24"
+    "use1-az2" = "10.20.1.0/24"
+  }
+}

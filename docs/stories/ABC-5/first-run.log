@@ -1,0 +1,100 @@
+# ABC-5 foundation first apply, 2026-12-11T02:51:34Z
+kms_key_id_sha256_before: e4ae564243fdce5b20eeab752cbe05f0f25b16d1f2287192e881d4b4d5410774
+kms_key_created_before: 2026-12-03T19:38:28.566000-05:00
+kms_key_state_before: Enabled
+$ terraform plan -out <saved plan>   (as Administrator)
+  # (config will be reloaded to verify a check block)
+  # aws_default_network_acl.default will be created
+  # aws_default_route_table.main will be created
+  # aws_default_security_group.default will be created
+  # aws_route_table.private will be created
+  # aws_route_table_association.private["use1-az1"] will be created
+  # aws_route_table_association.private["use1-az2"] will be created
+  # aws_subnet.private["use1-az1"] will be created
+  # aws_subnet.private["use1-az2"] will be created
+  # aws_vpc.main will be created
+  # aws_vpc_endpoint.s3 will be created
+Plan: 10 to add, 0 to change, 0 to destroy.
+$ python infra/scripts/delete_default_vpc.py --account-id <acct>   (dry run, as fnd-abc-bank-admin, before the apply)
+dry_run: true | vpc_id: vpc-08629e65081d50e5b | cidr: 172.31.0.0/16 | blockers: [] | internet_gateways: igw-0f40d0b59b37cff8e | subnets: 6 | deleted: []
+message: dry run: nothing was deleted; run with --delete
+script exit=0
+$ terraform apply <saved plan>
+aws_vpc.main: Creation complete after 3s [id=vpc-017db717abc7794bc]
+aws_default_route_table.main: Creation complete after 0s [id=rtb-0e2d8422482107267]
+aws_route_table.private: Creation complete after 0s [id=rtb-0da49b763cb1490be]
+aws_subnet.private["use1-az2"]: Creation complete after 1s [id=subnet-0a1ede9313a0fa516]
+aws_subnet.private["use1-az1"]: Creation complete after 1s [id=subnet-0fa468a6f1f0ade82]
+aws_route_table_association.private["use1-az1"]: Creation complete after 0s [id=rtbassoc-00b40ef228b10d1aa]
+aws_route_table_association.private["use1-az2"]: Creation complete after 0s [id=rtbassoc-073f478fb0cc1a8c2]
+aws_default_security_group.default: Creation complete after 2s [id=sg-0c350f4f3a239ed32]
+aws_default_network_acl.default: Creation complete after 2s [id=acl-03e6592509280ace2]
+aws_vpc_endpoint.s3: Creation complete after 7s [id=vpce-0da309f514732c7fe]
+Apply complete! Resources: 10 added, 0 changed, 0 destroyed.
+Warning: check "no_default_vpc" failed (default VPC still present; expected before the script)
+$ python infra/scripts/delete_default_vpc.py --account-id <acct> --delete   (as fnd-abc-bank-admin)
+{
+  "expected_account": "<acct>",
+  "account": "<acct>",
+  "region": "us-east-1",
+  "dry_run": false,
+  "vpc_id": "vpc-08629e65081d50e5b",
+  "cidr": "172.31.0.0/16",
+  "blockers": [],
+  "internet_gateways": [
+    "igw-0f40d0b59b37cff8e"
+  ],
+  "subnets": [
+    "subnet-01dee4ce5b786ef83",
+    "subnet-036509cb6ae5d90e2",
+    "subnet-052653d097951b025",
+    "subnet-05b21a15541d6f7ed",
+    "subnet-090060384d0f992fd",
+    "subnet-0bf0b7b1568839c7d"
+  ],
+  "deleted": [
+    {
+      "type": "internet_gateway",
+      "id": "igw-0f40d0b59b37cff8e"
+    },
+    {
+      "type": "subnet",
+      "id": "subnet-01dee4ce5b786ef83"
+    },
+    {
+      "type": "subnet",
+      "id": "subnet-036509cb6ae5d90e2"
+    },
+    {
+      "type": "subnet",
+      "id": "subnet-052653d097951b025"
+    },
+    {
+      "type": "subnet",
+      "id": "subnet-05b21a15541d6f7ed"
+    },
+    {
+      "type": "subnet",
+      "id": "subnet-090060384d0f992fd"
+    },
+    {
+      "type": "subnet",
+      "id": "subnet-0bf0b7b1568839c7d"
+    },
+    {
+      "type": "vpc",
+      "id": "vpc-08629e65081d50e5b"
+    }
+  ],
+  "message": "deleted the default VPC vpc-08629e65081d50e5b"
+}
+script exit=0
+$ aws kms describe-key (after)
+key id, creation date and state unchanged (Enabled)
+$ terraform plan -detailed-exitcode   (after)
+Plan: 0 to add, 0 to change, 0 to destroy.
+plan exit=2 (only the check block's data.aws_vpcs.default read; ids = [], check passes). Superseded by round 2 below: AC8b evidence is the round-2 plan, exit 0.
+# Round 2 (2026-12-15): default-VPC lookup moved to top level (346b87e)
+$ terraform plan -detailed-exitcode   (as Administrator)
+No changes. Your infrastructure matches the configuration.
+plan exit=0
